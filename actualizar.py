@@ -30,7 +30,7 @@ REGIONES = {
     "GBA": "gba",    # Gran Buenos Aires
 }
 
-DIAS_INICIALES = 30   # días hacia atrás que se bajan la primera vez
+DIAS_INICIALES = 15  # días hacia atrás que se bajan la primera vez
 DIAS_GRAFICO = 7      # ventana del gráfico de demanda reciente
 ZONA = "America/Argentina/Buenos_Aires"
 
@@ -45,21 +45,31 @@ GRIS = "#6b6b6b"
 
 # ---------------------------------------------------------------- descarga
 
+CABECERAS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    "Accept": "application/json",
+}
+
+
 def pedir(endpoint, **params):
-    """GET a la API con reintentos."""
-    for intento in range(5):
+    """GET a la API con reintentos. Devuelve None si no hay respuesta."""
+    for intento in range(3):
         try:
-            r = requests.get(API + endpoint, params=params, timeout=30)
+            r = requests.get(API + endpoint, params=params, headers=CABECERAS, timeout=(10, 20))
             r.raise_for_status()
             return r.json()
         except Exception as e:  # noqa: BLE001
-            print(f"  aviso: {endpoint} {params} falló ({e}), reintento {intento + 1}/5")
-            time.sleep(3 * (intento + 1))
-    raise RuntimeError(f"No se pudo consultar {endpoint} {params}")
+            print(f"  aviso: {endpoint} {params} falló ({type(e).__name__}), intento {intento + 1}/3")
+            time.sleep(2 * (intento + 1))
+    return None
 
 
 def obtener_regiones():
-    regiones = pd.DataFrame(pedir("RegionesDemanda"))
+    respuesta = pedir("RegionesDemanda")
+    if not respuesta:
+        raise SystemExit("ERROR: la API de CAMMESA no respondió a RegionesDemanda.")
+    regiones = pd.DataFrame(respuesta)
     regiones = regiones.drop_duplicates("id", keep="last")
     regiones.to_csv(DATOS / "regiones.csv", index=False)
     return regiones
@@ -71,7 +81,7 @@ def demanda_del_dia(fecha, id_region):
         fecha=fecha.isoformat(),
         id_region=id_region,
     )
-    df = pd.DataFrame(datos)
+    df = pd.DataFrame(datos or [])
     if df.empty:
         return df
     df["fecha"] = pd.to_datetime(df["fecha"], utc=True)
@@ -100,9 +110,13 @@ def actualizar_region(id_region, archivo):
     nuevos = []
     dia = desde
     while dia <= hoy:
-        print(f"  {archivo}: {dia}")
-        nuevos.append(demanda_del_dia(dia, id_region))
+        df = demanda_del_dia(dia, id_region)
+        print(f"  {archivo}: {dia} -> {len(df)} registros")
+        nuevos.append(df)
         dia += timedelta(days=1)
+    if all(n.empty for n in nuevos):
+        print(f"  aviso: no llegaron datos nuevos para {archivo}")
+        return
 
     todo = pd.concat([historico, *nuevos], ignore_index=True)
     todo = todo.drop_duplicates("fecha", keep="last").sort_values("fecha")
