@@ -44,10 +44,6 @@ pip install -r requirements.txt
 python actualizar.py
 ```
 
-## 🙌 Créditos
-
-Inspirado en [reportes_api_mem](https://github.com/rikivillalba/reportes_api_mem) (rikivillalba).
-
 ---
 
 **Lucas Miceli**, Ingeniero Industrial (UTN FRBA), especialista en regulación del sector eléctrico argentino.
