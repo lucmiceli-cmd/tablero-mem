@@ -1,0 +1,4 @@
+mes,concepto,valor,unidad
+# Precios mensuales del MEM, carga manual. Una fila por mes y concepto.
+# Fuente sugerida: informes mensuales de CAMMESA. Formato de ejemplo:
+# 2026-10-01,Precio monómico,00000,$/MWh
