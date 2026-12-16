@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import requests
 
-# ---------------------------------------------------------------- configuración
+# ----------------------------------------------------------------- configuración
 
 API = "https://api.cammesa.com/demanda-svc/demanda/"
 
